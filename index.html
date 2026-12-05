@@ -1,0 +1,300 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#F6F4F0">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<title>Kedi Tuvaleti</title>
+<link rel="manifest" href="manifest.json">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root { --bg:#F6F4F0; --card:#FFFFFF; --ink:#1C1B19; --muted:#5A5853; --line:#EAE6DE; --soft:#ECE8E0; --accent:#17675A; --accent-d:#0F4A40; --warn:#FBEFD9; --warn-ink:#6B4A12; --err:#FBE3E0; --err-ink:#8A2A1E; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font-family:Inter, system-ui, sans-serif; -webkit-tap-highlight-color:transparent; }
+  .wrap { max-width:480px; margin:0 auto; padding:24px 18px 40px; display:flex; flex-direction:column; gap:16px; }
+  .top { display:flex; align-items:center; justify-content:space-between; gap:12px; }
+  h1 { margin:0; font-size:26px; font-weight:700; letter-spacing:-0.02em; }
+  h2 { margin:0; font-size:17px; font-weight:600; }
+  .sub { display:flex; align-items:center; gap:6px; font-size:13px; color:var(--muted); margin-top:4px; }
+  .dot { width:8px; height:8px; border-radius:50%; background:#9A968E; }
+  .dot.on { background:#2E8B57; }
+  .icon-btn { width:44px; height:44px; border-radius:22px; border:1px solid #E2DED6; background:var(--card); display:flex; align-items:center; justify-content:center; cursor:pointer; flex:none; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:20px; padding:16px; }
+  .grid3 { display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); gap:8px; }
+  .tile { background:var(--bg); border-radius:14px; padding:10px; display:flex; flex-direction:column; gap:4px; min-width:0; }
+  .tile small { font-size:12px; color:var(--muted); }
+  .tile b { font-size:15px; font-weight:600; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .tile.warn { background:var(--warn); } .tile.warn small { color:var(--warn-ink); }
+  .tile.err { background:var(--err); } .tile.err small { color:var(--err-ink); }
+  .big { height:60px; border-radius:18px; border:none; background:var(--accent); color:#fff; font:600 18px Inter, system-ui, sans-serif; display:flex; align-items:center; justify-content:center; gap:10px; cursor:pointer; width:100%; }
+  .big:disabled, .act:disabled { opacity:.55; cursor:default; }
+  .acts { display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); gap:10px; }
+  .act { height:76px; border-radius:16px; border:1px solid var(--line); background:var(--card); color:var(--ink); font:600 13px Inter, system-ui, sans-serif; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:6px; cursor:pointer; }
+  .act.on { background:#E3F0EC; border-color:#B9D9CF; }
+  .alert { background:var(--err); color:var(--err-ink); border-radius:14px; padding:12px 14px; font-size:14px; font-weight:500; display:none; }
+  .list { padding:4px 16px; }
+  .row { display:flex; align-items:center; gap:12px; padding:12px 0; border-bottom:1px solid #EFEBE4; }
+  .row:last-child { border-bottom:none; }
+  .av { width:40px; height:40px; border-radius:20px; display:flex; align-items:center; justify-content:center; font-weight:700; font-size:15px; flex:none; }
+  .grow { flex:1; display:flex; flex-direction:column; gap:2px; min-width:0; }
+  .grow span:first-child { font-size:15px; font-weight:600; }
+  .grow span:last-child, .muted { font-size:12px; color:var(--muted); }
+  .time { font-size:14px; font-weight:500; color:#3D3B37; }
+  .label { font-size:13px; font-weight:600; color:var(--muted); text-transform:uppercase; letter-spacing:.06em; margin:4px 0 -6px; }
+  .switch { width:52px; height:32px; border-radius:16px; border:none; padding:3px; background:#D5D1C9; display:flex; justify-content:flex-start; cursor:pointer; flex:none; }
+  .switch span { width:26px; height:26px; border-radius:13px; background:#fff; display:block; }
+  .switch[aria-pressed="true"] { background:var(--accent); justify-content:flex-end; }
+  select, input { font:500 15px Inter, system-ui, sans-serif; color:var(--ink); background:var(--bg); border:1px solid var(--line); border-radius:12px; padding:10px 12px; }
+  input { width:100%; }
+  .field { display:flex; flex-direction:column; gap:6px; padding:10px 0; }
+  .field label { font-size:13px; font-weight:600; color:var(--muted); }
+  .two { display:grid; grid-template-columns:repeat(2, minmax(0,1fr)); gap:10px; }
+  .ghost { height:48px; border-radius:14px; border:1px solid var(--line); background:var(--card); color:var(--ink); font:600 15px Inter, system-ui, sans-serif; cursor:pointer; width:100%; }
+  .toast { position:fixed; left:50%; bottom:24px; transform:translateX(-50%); background:var(--ink); color:#fff; padding:12px 18px; border-radius:14px; font-size:14px; font-weight:500; opacity:0; transition:opacity .2s; pointer-events:none; max-width:90vw; text-align:center; }
+  .toast.show { opacity:1; }
+  .hidden { display:none !important; }
+  a { color:var(--accent); }
+</style>
+</head>
+<body>
+
+<!-- ANA EKRAN -->
+<main id="home" class="wrap">
+  <div class="top">
+    <div>
+      <h1>Kedi Tuvaleti</h1>
+      <div class="sub"><span id="dot" class="dot"></span><span id="state">Bağlanıyor…</span></div>
+    </div>
+    <button class="icon-btn" aria-label="Ayarlar" onclick="show('settings')">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#1C1B19" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
+    </button>
+  </div>
+
+  <div id="alert" class="alert" role="alert"></div>
+
+  <div class="card">
+    <div class="grid3">
+      <div id="t-bin" class="tile"><small>Atık haznesi</small><b id="v-bin">–</b></div>
+      <div id="t-filter" class="tile"><small>Koku giderici</small><b id="v-filter">–</b></div>
+      <div class="tile"><small>Son kilo</small><b id="v-weight">–</b></div>
+    </div>
+  </div>
+
+  <button id="b-clean" class="big" onclick="send('manual_clean', true, 'Temizlik başladı')">
+    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.6-6.4"/><path d="M21 3v6h-6"/></svg>
+    <span>Şimdi Temizle</span>
+  </button>
+
+  <div class="acts">
+    <button class="act" onclick="send('pour_sand', true, 'Kum ekleme başladı')">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#17675A" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v10"/><path d="M8 9l4 4 4-4"/><path d="M5 17c2 2 12 2 14 0"/><path d="M4 21h16"/></svg>
+      <span>Kum Ekle</span>
+    </button>
+    <button class="act" onclick="send('smooth_sand', true, 'Kum düzeltiliyor')">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#17675A" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 15h18"/><path d="M3 19h18"/><path d="M7 11c1.5-2 3-2 5 0s3.5 2 5 0"/></svg>
+      <span>Kumu Düzelt</span>
+    </button>
+    <button id="b-uv" class="act" onclick="toggle('switch', 'Sterilizasyon')">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#17675A" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2l2.4 4.8L19 8l-3.5 3.6.8 5.4L12 14.6 7.7 17l.8-5.4L5 8l4.6-1.2z"/><path d="M5 21h14"/></svg>
+      <span>Sterilizasyon</span>
+    </button>
+  </div>
+
+  <div style="display:flex; justify-content:space-between; align-items:baseline; margin-top:4px">
+    <h2>Son girişler</h2>
+    <span class="muted" id="h-note">Son 2 gün</span>
+  </div>
+  <div class="card list" id="history"><div class="row"><span class="muted">Yükleniyor…</span></div></div>
+</main>
+
+<!-- AYARLAR -->
+<main id="settings" class="wrap hidden">
+  <div class="top" style="justify-content:flex-start">
+    <button class="icon-btn" aria-label="Geri" onclick="show('home')">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#1C1B19" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>
+    </button>
+    <h1 style="font-size:24px">Ayarlar</h1>
+  </div>
+
+  <div class="label">Temizlik</div>
+  <div class="card list">
+    <div class="row">
+      <div class="grow"><span>Otomatik Temizleme</span><span>Kedi çıktıktan sonra</span></div>
+      <button class="switch" id="s-auto_clean" aria-label="Otomatik Temizleme" aria-pressed="false" onclick="toggle('auto_clean', 'Otomatik temizleme')"><span></span></button>
+    </div>
+    <div class="row">
+      <div class="grow"><span>Bekleme süresi</span><span>Temizlikten önce</span></div>
+      <select id="s-delay" aria-label="Bekleme süresi" onchange="send('delay_clean_time', Number(this.value), 'Bekleme süresi kaydedildi')">
+        <option value="60">1 dk</option><option value="180">3 dk</option><option value="300">5 dk</option><option value="420">7 dk</option><option value="600">10 dk</option>
+      </select>
+    </div>
+    <div class="row">
+      <div class="grow"><span>Planlı Temizlik</span><span>Yakında</span></div>
+    </div>
+    <div class="row">
+      <div class="grow"><span>Planlı Sterilizasyon</span><span>Yakında</span></div>
+    </div>
+  </div>
+
+  <div class="label">Cihaz</div>
+  <div class="card list">
+    <div class="row">
+      <div class="grow"><span>Tambur Işığı</span></div>
+      <button class="switch" id="s-light" aria-label="Tambur Işığı" aria-pressed="false" onclick="toggle('light', 'Işık')"><span></span></button>
+    </div>
+    <div class="row">
+      <div class="grow"><span>Çocuk Kilidi</span></div>
+      <button class="switch" id="s-child_lock" aria-label="Çocuk Kilidi" aria-pressed="false" onclick="toggle('child_lock', 'Çocuk kilidi')"><span></span></button>
+    </div>
+    <div class="row">
+      <div class="grow"><span>Rahatsız Etme</span><span>Yakında</span></div>
+    </div>
+    <div class="row">
+      <div class="grow"><span>Koku Giderici</span><span id="s-filter">–</span></div>
+      <button class="ghost" style="width:auto; padding:0 14px; height:40px" onclick="resetFilter()">Sıfırla</button>
+    </div>
+  </div>
+
+  <div class="label">Kediler</div>
+  <div class="card">
+    <p class="muted" style="margin:0 0 4px">Girişler kiloya göre en yakın kediye yazılır.</p>
+    <div class="two">
+      <div class="field"><label for="c1n">1. kedi</label><input id="c1n" placeholder="Mavi"></div>
+      <div class="field"><label for="c1w">Kilo (kg)</label><input id="c1w" inputmode="decimal" placeholder="örn. 4.2"></div>
+      <div class="field"><label for="c2n">2. kedi</label><input id="c2n" placeholder="Kaymak"></div>
+      <div class="field"><label for="c2w">Kilo (kg)</label><input id="c2w" inputmode="decimal" placeholder="örn. 3.6"></div>
+    </div>
+  </div>
+
+  <div class="label">Bağlantı</div>
+  <div class="card">
+    <div class="field"><label for="cfg-url">Sunucu adresi</label><input id="cfg-url" placeholder="https://kedi-tuvaleti.xxx.workers.dev"></div>
+    <div class="field"><label for="cfg-key">Uygulama anahtarı</label><input id="cfg-key" type="password" autocomplete="off"></div>
+  </div>
+  <button class="big" onclick="saveSettings()">Kaydet</button>
+</main>
+
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+<script>
+const STATES = { standby:'Boşta', clean:'Temizleniyor', sleep:'Uyku modu', uv:'Sterilizasyon', smooth:'Kum düzeltiliyor', cat_in:'Kedi içeride', cat_near:'Kedi yakında', clear_sand:'Kum boşaltılıyor', cat_out:'Kedi çıktı' };
+const FAULTS = ['Motor arızası', 'Ağırlık sensörü arızası', 'Atık haznesi dolu', 'Atık çekmecesi yerinde değil', 'Koku giderici filtre sorunu'];
+const TINTS = ['#F3E3C3', '#D6E4EE', '#E6E1F2'];
+let S = {};      // son cihaz durumu
+let busy = false;
+
+const $ = (id) => document.getElementById(id);
+const cfg = () => { try { return JSON.parse(localStorage.getItem('kt-cfg') || '{}'); } catch { return {}; } };
+
+function toast(msg) { const t = $('toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove('show'), 2600); }
+function show(id) { $('home').classList.toggle('hidden', id !== 'home'); $('settings').classList.toggle('hidden', id !== 'settings'); window.scrollTo(0, 0); if (id === 'settings') fillSettings(); }
+
+async function api(path, opts = {}) {
+  const c = cfg();
+  if (!c.url || !c.key) throw new Error('Önce Ayarlar > Bağlantı kısmını doldur');
+  const res = await fetch(c.url.replace(/\/$/, '') + path, { ...opts, headers: { 'Content-Type': 'application/json', 'X-App-Key': c.key, ...(opts.headers || {}) } });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok || !data.ok) throw new Error(data.error || 'Sunucuya ulaşılamadı');
+  return data;
+}
+
+async function refresh() {
+  try {
+    const d = await api('/status');
+    S = d.status || {};
+    render(d.online);
+  } catch (e) {
+    $('dot').className = 'dot'; $('state').textContent = e.message;
+  }
+}
+
+function render(online) {
+  $('dot').className = 'dot' + (online ? ' on' : '');
+  $('state').textContent = online ? (STATES[S.status] || 'Bağlı') : 'Çevrimdışı';
+  const faults = FAULTS.filter((_, i) => (S.fault || 0) & (1 << i));
+  $('alert').style.display = faults.length ? 'block' : 'none';
+  $('alert').textContent = faults.join(' · ');
+  const full = (S.fault || 0) & 4, out = (S.fault || 0) & 8;
+  $('v-bin').textContent = out ? 'Yerinde değil' : full ? 'Dolu' : 'Normal';
+  $('t-bin').className = 'tile' + (full || out ? ' err' : '');
+  const fd = S.filter_days;
+  $('v-filter').textContent = fd == null ? '–' : fd + ' gün';
+  $('t-filter').className = 'tile' + (fd != null && fd <= 5 ? ' warn' : '');
+  $('v-weight').textContent = S.cat_weight ? (S.cat_weight / 1000).toFixed(1) + ' kg' : '–';
+  $('b-uv').classList.toggle('on', !!S.switch);
+  for (const k of ['auto_clean', 'light', 'child_lock']) { const b = $('s-' + k); if (b) b.setAttribute('aria-pressed', S[k] ? 'true' : 'false'); }
+  if (S.delay_clean_time != null) { const sel = $('s-delay'); const v = String(S.delay_clean_time); if (![...sel.options].some(o => o.value === v)) sel.add(new Option(Math.round(S.delay_clean_time / 60) + ' dk', v)); sel.value = v; }
+  $('s-filter').textContent = fd == null ? '–' : fd + ' gün kaldı';
+  const clean = $('b-clean');
+  clean.disabled = !online;
+  clean.querySelector('span').textContent = S.status === 'clean' ? 'Temizleniyor…' : 'Şimdi Temizle';
+}
+
+async function send(code, value, okMsg) {
+  if (busy) return;
+  busy = true;
+  try { await api('/command', { method: 'POST', body: JSON.stringify({ code, value }) }); S[code] = value; toast(okMsg); setTimeout(refresh, 2500); }
+  catch (e) { toast(e.message); }
+  finally { busy = false; }
+}
+
+function toggle(code, name) { const v = !S[code]; send(code, v, name + (v ? ' açıldı' : ' kapandı')).then(() => render(true)); }
+function resetFilter() { if (confirm('Koku giderici filtreyi değiştirdin mi? Sayaç sıfırlanacak.')) send('filter_reset', true, 'Koku giderici sıfırlandı'); }
+
+function cats() { const c = cfg(); return [[c.c1n || 'Mavi', parseFloat(c.c1w)], [c.c2n || 'Kaymak', parseFloat(c.c2w)]]; }
+function whoIs(grams) {
+  const list = cats().filter(([, w]) => w > 0);
+  if (!list.length) return null;
+  const kg = grams / 1000;
+  return list.reduce((a, b) => Math.abs(b[1] - kg) < Math.abs(a[1] - kg) ? b : a)[0];
+}
+
+async function loadHistory() {
+  const box = $('history');
+  try {
+    const { logs } = await api('/history?days=2');
+    const weights = logs.filter(l => l.code === 'cat_weight' && Number(l.value) > 0).sort((a, b) => b.event_time - a.event_time);
+    const durs = logs.filter(l => l.code === 'excretion_time_day');
+    if (!weights.length) { box.innerHTML = '<div class="row"><span class="muted">Son 2 günde kayıt yok</span></div>'; return; }
+    const names = cats().map(c => c[0]);
+    box.innerHTML = '';
+    for (const w of weights.slice(0, 8)) {
+      const g = Number(w.value);
+      const name = whoIs(g) || 'Kedi';
+      const d = durs.find(x => Math.abs(x.event_time - w.event_time) < 15 * 60000);
+      const t = new Date(w.event_time);
+      const today = new Date().toDateString() === t.toDateString();
+      const row = document.createElement('div');
+      row.className = 'row';
+      const tint = TINTS[Math.max(0, names.indexOf(name)) % TINTS.length];
+      row.innerHTML = `<div class="av" style="background:${name === 'Kedi' ? TINTS[2] : tint}"></div><div class="grow"><span></span><span></span></div><span class="time"></span>`;
+      row.querySelector('.av').textContent = name[0].toUpperCase();
+      row.querySelector('.grow span:first-child').textContent = name;
+      row.querySelector('.grow span:last-child').textContent = (g / 1000).toFixed(1) + ' kg' + (d ? ' · ' + fmtDur(Number(d.value)) : '');
+      row.querySelector('.time').textContent = (today ? '' : 'Dün ') + t.toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' });
+      box.appendChild(row);
+    }
+  } catch (e) {
+    box.innerHTML = '<div class="row"><span class="muted"></span></div>';
+    box.querySelector('.muted').textContent = e.message;
+  }
+}
+function fmtDur(s) { const m = Math.floor(s / 60); return (m ? m + ' dk ' : '') + (s % 60) + ' sn'; }
+
+function fillSettings() { const c = cfg(); for (const k of ['c1n', 'c1w', 'c2n', 'c2w']) $(k).value = c[k] || ''; $('cfg-url').value = c.url || ''; $('cfg-key').value = c.key || ''; }
+function saveSettings() {
+  const c = { c1n: $('c1n').value.trim(), c1w: $('c1w').value.replace(',', '.').trim(), c2n: $('c2n').value.trim(), c2w: $('c2w').value.replace(',', '.').trim(), url: $('cfg-url').value.trim(), key: $('cfg-key').value.trim() };
+  try { localStorage.setItem('kt-cfg', JSON.stringify(c)); } catch {}
+  toast('Kaydedildi'); show('home'); refresh(); loadHistory();
+}
+
+if (!cfg().url) show('settings');
+refresh(); loadHistory();
+setInterval(refresh, 15000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) { refresh(); loadHistory(); } });
+</script>
+</body>
+</html>
