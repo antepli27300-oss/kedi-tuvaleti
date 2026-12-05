@@ -1,0 +1,6 @@
+name = "kedi-tuvaleti"
+main = "worker/index.js"
+compatibility_date = "2026-11-01"
+
+# Gizli değerler burada DEĞİL, Cloudflare panelinde tutulur:
+# TUYA_CLIENT_ID, TUYA_SECRET, DEVICE_ID, APP_KEY
