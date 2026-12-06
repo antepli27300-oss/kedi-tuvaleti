@@ -16,7 +16,16 @@ const ALLOWED = {
   light: 'boolean',
   child_lock: 'boolean',
   filter_reset: 'boolean',
+  clean_onoff_time: 'raw',
+  uv_onoff_time: 'raw',
+  sleep_onoff_time: 'raw',
 };
+
+// Zamanlama değerleri base64 (en fazla 32 bayt)
+function validRaw(v) {
+  if (typeof v !== 'string' || !/^[A-Za-z0-9+/]+={0,2}$/.test(v)) return false;
+  try { const b = atob(v); return b.length >= 1 && b.length <= 32; } catch { return false; }
+}
 
 let tokenCache = { token: null, expires: 0 };
 
@@ -122,7 +131,8 @@ export default {
       if (pathname === '/command' && request.method === 'POST') {
         const { code, value } = await request.json();
         const type = ALLOWED[code];
-        if (!type || typeof value !== type) return json({ ok: false, error: 'İzin verilmeyen komut' }, 400, origin);
+        const okType = type === 'raw' ? validRaw(value) : typeof value === type;
+        if (!type || !okType) return json({ ok: false, error: 'İzin verilmeyen komut' }, 400, origin);
         if (code === 'delay_clean_time' && (value < 0 || value > 600)) return json({ ok: false, error: 'Geçersiz süre' }, 400, origin);
         await tuyaRequest(env, 'POST', `/v1.0/devices/${dev}/commands`, { body: { commands: [{ code, value }] } });
         return json({ ok: true }, 200, origin);
