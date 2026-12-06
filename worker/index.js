@@ -138,25 +138,22 @@ export default {
         return json({ ok: true }, 200, origin);
       }
 
-      // Son girişler (kilo ve süre kayıtları)
+      // Son girişler: cihazın iş kayıtları (work_record) - kilo, süre, temizlik
+      // Kayıt biçimi: [yıl, ay, gün, saat, dk, sn, tür, değerHi, değerLo]
       if (pathname === '/history' && request.method === 'GET') {
         const days = Math.min(Number(searchParams.get('days')) || 2, 7);
         const end = Date.now();
-        const result = await tuyaRequest(env, 'GET', `/v2.0/cloud/thing/${dev}/report-logs`, {
-          query: { codes: 'cat_weight,excretion_time_day,work_record', start_time: end - days * 86400000, end_time: end, size: 100 },
-        });
-        return json({ ok: true, logs: result.logs || [] }, 200, origin);
-      }
-
-      // Ham cihaz günlüğü (v1.0, tip 7 = veri bildirimi)
-      if (pathname === '/logs' && request.method === 'GET') {
-        const days = Math.min(Number(searchParams.get('days')) || 2, 7);
-        const end = Date.now();
-        const query = { type: 7, start_time: end - days * 86400000, end_time: end, size: 100 };
-        const codes = searchParams.get('codes');
-        if (codes && /^[a-z_,]+$/.test(codes)) query.codes = codes;
-        const result = await tuyaRequest(env, 'GET', `/v1.0/devices/${dev}/logs`, { query });
-        return json({ ok: true, logs: result.logs || [], has_next: result.has_next }, 200, origin);
+        const logs = [];
+        let rowKey = null;
+        for (let page = 0; page < 6; page++) {
+          const query = { type: 7, codes: 'work_record', start_time: end - days * 86400000, end_time: end, size: 100 };
+          if (rowKey) query.start_row_key = rowKey;
+          const r = await tuyaRequest(env, 'GET', `/v1.0/devices/${dev}/logs`, { query });
+          for (const l of r.logs || []) logs.push({ value: l.value, event_time: l.event_time });
+          if (!r.has_next || !r.current_row_key) break;
+          rowKey = r.current_row_key;
+        }
+        return json({ ok: true, logs }, 200, origin);
       }
 
       return json({ ok: false, error: 'Bulunamadı' }, 404, origin);
