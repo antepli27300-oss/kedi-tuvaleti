@@ -1,0 +1,38 @@
+plugins {
+    id 'com.android.application'
+}
+
+android {
+    namespace 'com.kaymak.kedituvaleti'
+    compileSdk 34
+
+    defaultConfig {
+        applicationId 'com.kaymak.kedituvaleti'
+        minSdk 24
+        targetSdk 34
+        versionCode 1
+        versionName '1.0'
+    }
+
+    // İmza anahtarı depoda tutulmaz; derleme sırasında oluşturulur (bkz. .github/workflows/apk.yml)
+    signingConfigs {
+        release {
+            storeFile file(System.getenv('KEYSTORE_PATH') ?: 'release.keystore')
+            storePassword System.getenv('KEYSTORE_PASS') ?: ''
+            keyAlias 'kedi'
+            keyPassword System.getenv('KEYSTORE_PASS') ?: ''
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            signingConfig signingConfigs.release
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
