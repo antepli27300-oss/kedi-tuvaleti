@@ -143,7 +143,7 @@ export default {
         const days = Math.min(Number(searchParams.get('days')) || 2, 7);
         const end = Date.now();
         const result = await tuyaRequest(env, 'GET', `/v2.0/cloud/thing/${dev}/report-logs`, {
-          query: { codes: 'cat_weight,excretion_time_day', start_time: end - days * 86400000, end_time: end, size: 50 },
+          query: { codes: 'cat_weight,excretion_time_day,work_record', start_time: end - days * 86400000, end_time: end, size: 100 },
         });
         return json({ ok: true, logs: result.logs || [] }, 200, origin);
       }
