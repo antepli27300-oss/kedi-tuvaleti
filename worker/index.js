@@ -148,6 +148,17 @@ export default {
         return json({ ok: true, logs: result.logs || [] }, 200, origin);
       }
 
+      // Ham cihaz günlüğü (v1.0, tip 7 = veri bildirimi)
+      if (pathname === '/logs' && request.method === 'GET') {
+        const days = Math.min(Number(searchParams.get('days')) || 2, 7);
+        const end = Date.now();
+        const query = { type: 7, start_time: end - days * 86400000, end_time: end, size: 100 };
+        const codes = searchParams.get('codes');
+        if (codes && /^[a-z_,]+$/.test(codes)) query.codes = codes;
+        const result = await tuyaRequest(env, 'GET', `/v1.0/devices/${dev}/logs`, { query });
+        return json({ ok: true, logs: result.logs || [], has_next: result.has_next }, 200, origin);
+      }
+
       return json({ ok: false, error: 'Bulunamadı' }, 404, origin);
     } catch (e) {
       return json({ ok: false, error: e.message }, 502, origin);
