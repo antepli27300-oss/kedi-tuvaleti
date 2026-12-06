@@ -177,6 +177,17 @@
     </div>
   </div>
 
+  <div class="label">Kediler</div>
+  <div class="card">
+    <p class="muted" style="margin:0 0 4px">Tuvalet her girişte kediyi tartar. Girişler kiloya göre en yakın kediye yazılır.</p>
+    <div class="two">
+      <div class="field"><label for="c1n">1. kedi</label><input id="c1n" placeholder="Mavi"></div>
+      <div class="field"><label for="c1w">Kilo (kg)</label><input id="c1w" inputmode="decimal" placeholder="örn. 4.0"></div>
+      <div class="field"><label for="c2n">2. kedi</label><input id="c2n" placeholder="Kaymak"></div>
+      <div class="field"><label for="c2w">Kilo (kg)</label><input id="c2w" inputmode="decimal" placeholder="örn. 3.2"></div>
+    </div>
+  </div>
+
   <div class="label">Bağlantı</div>
   <div class="card">
     <div class="field"><label for="cfg-url">Sunucu adresi</label><input id="cfg-url" placeholder="https://kedi-tuvaleti.xxx.workers.dev"></div>
@@ -296,23 +307,58 @@ async function send(code, value, okMsg) {
 function toggle(code, name) { const v = !S[code]; send(code, v, name + (v ? ' açıldı' : ' kapandı')).then(() => render(lastOnline)); }
 function resetFilter() { if (confirm('Koku giderici filtreyi değiştirdin mi? Sayaç sıfırlanacak.')) send('filter_reset', true, 'Koku giderici sıfırlandı'); }
 
+function cats() { const c = cfg(); return [[c.c1n || 'Mavi', parseFloat(c.c1w)], [c.c2n || 'Kaymak', parseFloat(c.c2w)]]; }
+function whoIs(grams) {
+  const list = cats().filter(([, w]) => w > 0);
+  if (!grams || !list.length) return null;
+  const kg = grams / 1000;
+  return list.reduce((a, b) => Math.abs(b[1] - kg) < Math.abs(a[1] - kg) ? b : a)[0];
+}
+// work_record: [yıl, ay, gün, saat, dk, sn, tür, değerHi, değerLo]; tür 2 = tuvalet süresi (sn), 3 = kilo (g)
+function parseRecords(logs) {
+  const seen = new Set(), recs = [];
+  for (const l of logs) {
+    const b = dec(l.value);
+    if (b.length < 9) continue;
+    const t = new Date(2000 + b[0], b[1] - 1, b[2], b[3], b[4], b[5]).getTime();
+    const key = t + ':' + b[6];
+    if (seen.has(key)) continue; seen.add(key);
+    recs.push({ t, type: b[6], val: b[7] * 256 + b[8] });
+  }
+  return recs.sort((a, b) => a.t - b.t);
+}
 async function loadHistory() {
   const box = $('history');
   try {
     const { logs } = await api('/history?days=2');
-    const visits = logs.filter(l => l.code === 'excretion_time_day' && Number(l.value) > 0).sort((a, b) => b.event_time - a.event_time);
-    const todayStr = new Date().toDateString();
-    $('v-today').textContent = visits.filter(v => new Date(v.event_time).toDateString() === todayStr).length + ' giriş';
+    const recs = parseRecords(logs);
+    const visits = [];
+    let lastW = null;
+    for (const r of recs) {
+      if (r.type === 3 && r.val > 500) lastW = r;
+      if (r.type === 2 && r.val > 0) { visits.push({ t: r.t, dur: r.val, g: lastW && r.t - lastW.t < 15 * 60000 ? lastW.val : 0 }); lastW = null; }
+    }
+    visits.reverse();
+    const now = new Date(), todayStr = now.toDateString(), yest = new Date(now - 86400000).toDateString();
+    $('v-today').textContent = visits.filter(v => new Date(v.t).toDateString() === todayStr).length + ' giriş';
     if (!visits.length) { box.innerHTML = '<div class="row"><span class="muted">Son 2 günde kayıt yok</span></div>'; return; }
+    const names = cats().map(c => c[0]);
     box.innerHTML = '';
-    for (const v of visits.slice(0, 8)) {
-      const t = new Date(v.event_time);
-      const today = t.toDateString() === todayStr;
+    for (const v of visits.slice(0, 10)) {
+      const t = new Date(v.t);
+      const name = whoIs(v.g) || 'Kedi';
+      const ds = t.toDateString();
+      const day = ds === todayStr ? '' : ds === yest ? 'Dün ' : t.toLocaleDateString('tr-TR', { day: 'numeric', month: 'short' }) + ' ';
       const row = document.createElement('div');
       row.className = 'row';
-      row.innerHTML = '<div class="av" style="background:#F3E3C3" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#6B4A12" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="5.5" cy="10" r="1.8"/><circle cx="9.5" cy="5.5" r="1.8"/><circle cx="14.5" cy="5.5" r="1.8"/><circle cx="18.5" cy="10" r="1.8"/><path d="M12 12c-3 0-5.5 3-5.5 5.2 0 1.6 1.3 2.3 2.8 2.3 1.2 0 1.8-.5 2.7-.5s1.5.5 2.7.5c1.5 0 2.8-.7 2.8-2.3C17.5 15 15 12 12 12z"/></svg></div><div class="grow"><span>Kedi girdi</span><span></span></div><span class="time"></span>';
-      row.querySelector('.grow span:last-child').textContent = 'Süre ' + fmtDur(Number(v.value));
-      row.querySelector('.time').textContent = (today ? '' : 'Dün ') + t.toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' });
+      const idx = names.indexOf(name);
+      row.innerHTML = '<div class="av"></div><div class="grow"><span></span><span></span></div><span class="time"></span>';
+      const av = row.querySelector('.av');
+      av.style.background = idx >= 0 ? TINTS[idx] : TINTS[2];
+      av.textContent = name[0].toUpperCase();
+      row.querySelector('.grow span:first-child').textContent = name;
+      row.querySelector('.grow span:last-child').textContent = (v.g ? (v.g / 1000).toFixed(2).replace('.', ',') + ' kg · ' : '') + fmtDur(v.dur);
+      row.querySelector('.time').textContent = day + t.toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' });
       box.appendChild(row);
     }
   } catch (e) {
@@ -322,9 +368,9 @@ async function loadHistory() {
 }
 function fmtDur(s) { const m = Math.floor(s / 60); return (m ? m + ' dk ' : '') + (s % 60) + ' sn'; }
 
-function fillSettings() { const c = cfg(); $('cfg-url').value = c.url || ''; $('cfg-key').value = c.key || ''; }
+function fillSettings() { const c = cfg(); for (const k of ['c1n', 'c1w', 'c2n', 'c2w']) $(k).value = c[k] || ''; $('cfg-url').value = c.url || ''; $('cfg-key').value = c.key || ''; }
 function saveSettings() {
-  const c = { url: $('cfg-url').value.trim(), key: $('cfg-key').value.trim() };
+  const c = { c1n: $('c1n').value.trim(), c1w: $('c1w').value.replace(',', '.').trim(), c2n: $('c2n').value.trim(), c2w: $('c2w').value.replace(',', '.').trim(), url: $('cfg-url').value.trim(), key: $('cfg-key').value.trim() };
   try { localStorage.setItem('kt-cfg', JSON.stringify(c)); } catch {}
   toast('Kaydedildi'); show('home'); refresh(); loadHistory();
 }
